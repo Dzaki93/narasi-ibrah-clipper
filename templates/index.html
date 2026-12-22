@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NarasiIbrah - Auto Video Clipper</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+      margin: 0;
+    }
+    .card {
+      background: #1e293b;
+      padding: 32px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; color: #38bdf8; }
+    p.sub { margin: 0 0 24px; color: #94a3b8; font-size: 14px; }
+    label { display: block; font-size: 14px; margin-bottom: 6px; color: #cbd5e1; }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      box-sizing: border-box;
+      margin-bottom: 18px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    #status { margin-top: 18px; font-size: 14px; color: #fbbf24; }
+    .clip-item {
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #334155;
+    }
+    .clip-item a {
+      background: #10b981;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>NarasiIbrah Clipper</h1>
+    <p class="sub">Ubah link podcast YouTube menjadi klip vertikal 60 detik HD ber-watermark.</p>
+
+    <label for="url">Link Video YouTube</label>
+    <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=..." />
+
+    <label for="clipCount">Jumlah Klip (60 detik/klip)</label>
+    <select id="clipCount">
+      <option value="2">2 Video HD</option>
+      <option value="3" selected>3 Video HD</option>
+      <option value="5">5 Video HD</option>
+    </select>
+
+    <button id="processBtn" onclick="startProcess()">Potong &amp; Tambahkan Watermark</button>
+    <div id="status"></div>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    async function startProcess() {
+      const url = document.getElementById("url").value;
+      const clipCount = document.getElementById("clipCount").value;
+      const btn = document.getElementById("processBtn");
+      const status = document.getElementById("status");
+      const results = document.getElementById("results");
+
+      if (!url) {
+        status.innerText = "Silakan tempelkan link YouTube terlebih dahulu.";
+        return;
+      }
+
+      btn.disabled = true;
+      status.innerText = "Sedang mengunduh & memproses video HD... (bisa memakan waktu 1-3 menit)";
+      results.innerHTML = "";
+
+      try {
+        const res = await fetch("/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url, clip_count: clipCount })
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          status.innerText = "Selesai! Silakan download hasil video Anda:";
+          data.clips.forEach((clip, idx) => {
+            results.innerHTML += `
+              <div class="clip-item">
+                <span>Klip ${idx + 1} (Mulai ${clip.start})</span>
+                <a href="${clip.url}" download>Download HD</a>
+              </div>`;
+          });
+        } else {
+          status.innerText = "Terjadi kesalahan: " + data.error;
+        }
+      } catch (err) {
+        status.innerText = "Gagal terhubung ke server lokal.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
