@@ -1,0 +1,25 @@
+FROM python:3.11-slim
+
+# Install FFmpeg (wajib untuk memotong & mengedit video)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set folder kerja di server Render
+WORKDIR /app
+
+# Copy dan install library Python
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy seluruh kode aplikasi
+COPY . .
+
+# Pastikan folder outputs tersedia
+RUN mkdir -p outputs
+
+# Render secara otomatis menyediakan variabel PORT (biasanya 10000)
+EXPOSE 10000
+
+# Jalankan aplikasi dengan Gunicorn agar stabil di cloud
+CMD ["sh", "-c", "gunicorn app:app --bind 0.0.0.0:${PORT:-10000} --timeout 300 --workers 1"]
